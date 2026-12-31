@@ -39,9 +39,14 @@ describe('Bug #7: 10% discount from 5 kg', () => {
     await waitForServer(BASE_URL);
   });
 
-  after(() => {
-    if (serverProc && !serverProc.killed) serverProc.kill();
-    if (tempDir) rmSync(tempDir, {recursive: true, force: true});
+  after(async () => {
+    if (serverProc && serverProc.exitCode === null) {
+      await new Promise((resolve) => {
+        serverProc.once('exit', resolve);
+        serverProc.kill();
+      });
+    }
+    if (tempDir) rmSync(tempDir, {recursive: true, force: true, maxRetries: 5, retryDelay: 100});
   });
 
   it('applies 10% discount for exactly 5 kg wash_dry (90,000 instead of 100,000)', async () => {

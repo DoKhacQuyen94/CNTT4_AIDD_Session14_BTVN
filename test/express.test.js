@@ -68,9 +68,14 @@ describe('Change Request: Express laundry + legacy DB migration', () => {
     await waitForServer(BASE_URL);
   });
 
-  after(() => {
-    if (serverProc && !serverProc.killed) serverProc.kill();
-    if (tempDir) rmSync(tempDir, {recursive: true, force: true});
+  after(async () => {
+    if (serverProc && serverProc.exitCode === null) {
+      await new Promise((resolve) => {
+        serverProc.once('exit', resolve);
+        serverProc.kill();
+      });
+    }
+    if (tempDir) rmSync(tempDir, {recursive: true, force: true, maxRetries: 5, retryDelay: 100});
   });
 
   it('preserves legacy orders with original total and express=false', async () => {
